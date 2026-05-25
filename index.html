@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Windows AI文本助手</title>
+  <style>
+    :root {
+      --bg: #ecfdf5;
+      --panel: rgba(255, 255, 255, 0.78);
+      --panel-border: rgba(167, 243, 208, 0.38);
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --success: #22c55e;
+      --success-hover: #16a34a;
+      --secondary: #6b7280;
+      --secondary-hover: #4b5563;
+      --teal: #14b8a6;
+      --teal-hover: #0f766e;
+      --purple: #34d399;
+      --purple-hover: #10b981;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background:
+        radial-gradient(circle at top left, rgba(110, 231, 183, 0.22), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(52, 211, 153, 0.16), transparent 28%),
+        linear-gradient(135deg, #ecfdf5, #f8fafc 56%, #d1fae5);
+      color: var(--text);
+    }
+
+    .box {
+      width: 380px;
+      border-radius: 18px;
+      padding: 16px;
+      position: relative;
+      background: var(--panel);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.10);
+      overflow: hidden;
+    }
+
+    .box::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255,255,255,0.38), transparent 22%);
+    }
+
+    .header {
+      padding: 4px 34px 0 4px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0 0 6px 0;
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #0f766e;
+      background: rgba(236, 253, 245, 0.82);
+      border: 1px solid rgba(167, 243, 208, 0.75);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 12px;
+      text-align: left;
+      min-height: 18px;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 10px 0;
+    }
+
+    .btn-group, .copy-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      background: var(--primary);
+      color: white;
+      transition: transform 0.08s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 8px 18px rgba(79,70,229,0.14);
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .copy-btn { background: var(--success); box-shadow: 0 8px 18px rgba(22,163,74,0.14); }
+    .copy-btn:hover { background: var(--success-hover); }
+
+    .secondary-btn { background: var(--secondary); box-shadow: 0 8px 18px rgba(107,114,128,0.14); }
+    .secondary-btn:hover { background: var(--secondary-hover); }
+
+    .neutral-btn { background: var(--primary); box-shadow: 0 8px 18px rgba(79,70,229,0.14); }
+    .neutral-btn:hover { background: var(--primary-hover); }
+
+    .settings-btn { background: var(--purple); box-shadow: 0 8px 18px rgba(147,51,234,0.14); }
+    .settings-btn:hover { background: var(--purple-hover); }
+
+    .more-btn { background: #0284c7; box-shadow: 0 8px 18px rgba(2,132,199,0.14); }
+    .more-btn:hover { background: #0369a1; }
+
+    .output {
+      margin-top: 14px;
+      width: 100%;
+      min-height: 170px;
+      resize: vertical;
+      padding: 12px;
+      background: rgba(250,255,252,0.88);
+      border: 1px solid rgba(209,250,229,0.92);
+      border-radius: 12px;
+      text-align: left;
+      font-size: 13px;
+      color: #374151;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+      outline: none;
+      font-family: inherit;
+    }
+
+    .modal-mask, .confirm-mask {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.36);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border-radius: 18px;
+      padding: 16px;
+      box-sizing: border-box;
+      backdrop-filter: blur(2px);
+      z-index: 10;
+    }
+
+    .modal-mask.show, .confirm-mask.show {
+      display: flex;
+    }
+
+    .modal, .confirm-card {
+      width: 100%;
+      background: rgba(255,255,255,0.88);
+      border-radius: 14px;
+      box-shadow: 0 18px 40px rgba(15,23,42,0.12);
+      padding: 14px;
+      text-align: left;
+      border: 1px solid rgba(209,250,229,0.75);
+    }
+
+    .modal-title, .confirm-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #111827;
+    }
+
+    .confirm-text {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+
+    .tutorial-list {
+      margin: 0 0 12px 18px;
+      padding: 0;
+      color: #374151;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .tutorial-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tutorial-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #4b5563;
+    }
+
+    .modal-hint {
+      font-size: 12px;
+      color: #6b7280;
+      line-height: 1.5;
+      margin: -4px 0 10px 0;
+    }
+
+    .modal-input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 10px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .modal-input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.14);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .cancel-btn {
+      background: #e5e7eb;
+      color: #111827;
+      box-shadow: none;
+    }
+
+    .cancel-btn:hover {
+      background: #d1d5db;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="header">
+      <h1>Windows AI文本助手</h1>
+      <div class="subtitle">轻量、快速、像原生工具一样工作</div>
+    </div>
+
+    <div id="status" class="status">正在读取设置状态...</div>
+    <div class="hint">先复制一段文字，再点击按钮处理</div>
+
+    <div id="featureButtons" class="btn-group"></div>
+
+    <div class="copy-row">
+      <button id="replaceBtn" class="copy-btn">一键粘贴</button>
+      <button id="restoreBtn" class="secondary-btn">恢复原文</button>
+      <button id="customBtn" class="secondary-btn">自定义</button>
+      <button id="settingsBtn" class="settings-btn">设置</button>
+      <button id="moreBtn" class="more-btn">更多</button>
+    </div>
+
+    <textarea id="output" class="output" placeholder="这里会显示结果，可直接编辑"></textarea>
+
+    <div id="tutorialModal" class="modal-mask">
+      <div class="modal">
+        <div class="modal-title">快速教程</div>
+        <div class="confirm-text">这个工具的使用方式很简单：</div>
+        <ol class="tutorial-list">
+          <li>先复制一段文字，或者直接在软件里输入文本。</li>
+          <li>按 <strong>Ctrl + Space</strong> 可以随时唤起或隐藏这个软件。</li>
+          <li>点击上方功能按钮，选择你要的处理方式。</li>
+          <li>如果功能需要输入要求，就填写后确认。</li>
+          <li>处理完成后，点击“一键粘贴”把结果送回原软件。</li>
+        </ol>
+        <div class="tutorial-actions">
+          <button id="closeTutorialBtn" class="replace-btn">知道了</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="customModal" class="modal-mask">
+      <div class="modal">
+        <div class="modal-title">请输入这次想让 AI 执行的指令</div>
+        <input id="customInput" class="modal-input" type="text" placeholder="例如：改得更正式、更像邮件回复" />
+        <div class="modal-actions">
+          <button id="cancelCustomBtn" class="cancel-btn">取消</button>
+          <button id="submitCustomBtn">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="confirmMask" class="confirm-mask">
+      <div class="confirm-card">
+        <div class="confirm-title">确定要退出程序吗？</div>
+        <div class="confirm-text">点击“退出”后，程序将完全关闭，不再隐藏到后台。</div>
+        <div class="modal-actions">
+          <button id="cancelQuitBtn" class="cancel-btn">取消</button>
+          <button id="confirmQuitBtn" class="replace-btn">退出</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { clipboard, ipcRenderer } = require('electron');
+
+    const output = document.getElementById('output');
+    const status = document.getElementById('status');
+    const featureButtons = document.getElementById('featureButtons');
+    const replaceBtn = document.getElementById('replaceBtn');
+    const restoreBtn = document.getElementById('restoreBtn');
+    const customBtn = document.getElementById('customBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const moreBtn = document.getElementById('moreBtn');
+    const tutorialModal = document.getElementById('tutorialModal');
+    const closeTutorialBtn = document.getElementById('closeTutorialBtn');
+    const customModal = document.getElementById('customModal');
+    const modalTitle = customModal.querySelector('.modal-title');
+    const customHint = document.createElement('div');
+    customHint.className = 'modal-hint';
+    const customInput = document.getElementById('customInput');
+    const submitCustomBtn = document.getElementById('submitCustomBtn');
+    const cancelCustomBtn = document.getElementById('cancelCustomBtn');
+    const confirmMask = document.getElementById('confirmMask');
+    const confirmQuitBtn = document.getElementById('confirmQuitBtn');
+    const cancelQuitBtn = document.getElementById('cancelQuitBtn');
+
+    let lastResult = '';
+    let currentText = '';
+    let originalText = '';
+    let aiResultText = '';
+    let showingOriginal = false;
+    let initialOutput = '这里会显示结果';
+    let allFeatures = [];
+    let enabledFeatureIds = [];
+    let extraFeaturesVisible = false;
+    const inputMemory = {};
+    let hideTutorial = false;
+
+    function setStatus(apiKey) {
+      if (apiKey && apiKey.trim()) {
+        status.textContent = '已配置 API Key，可以正常使用。';
+        status.style.color = '#0f766e';
+        status.style.background = '#ecfdf5';
+        status.style.borderColor = '#a7f3d0';
+      } else {
+        status.textContent = '当前未配置 API Key，请先点击“设置”填写。';
+        status.style.color = '#b45309';
+        status.style.background = '#fffbeb';
+        status.style.borderColor = '#fcd34d';
+      }
+    }
+
+    function resetUI() {
+      lastResult = '';
+      currentText = '';
+      originalText = '';
+      aiResultText = '';
+      showingOriginal = false;
+      restoreBtn.textContent = '恢复原文';
+      output.value = initialOutput;
+      hideCustomModal();
+      hideConfirmMask();
+    }
+
+    function showTutorial() {
+      if (hideTutorial) return;
+      tutorialModal.classList.add('show');
+    }
+
+    function hideTutorialModal() {
+      tutorialModal.classList.remove('show');
+    }
+
+    function getSourceText() {
+      return currentText || clipboard.readText().trim();
+    }
+
+    function renderFeatureButtons() {
+      const featureMap = new Map(allFeatures.map((f) => [f.id, f]));
+      const visibleIds = enabledFeatureIds.slice(0, 4);
+      const extraIds = allFeatures
+        .filter((f) => !visibleIds.includes(f.id) && !['custom'].includes(f.id))
+        .map((f) => f.id)
+        .filter((id) => featureMap.has(id));
+
+      const idsToRender = extraFeaturesVisible ? [...visibleIds, ...extraIds] : visibleIds;
+      featureButtons.innerHTML = '';
+
+      idsToRender.forEach((id) => {
+        const feature = featureMap.get(id);
+        if (!feature) return;
+        const btn = document.createElement('button');
+        btn.textContent = feature.label;
+        if (feature.id === 'de_ai') btn.className = 'neutral-btn';
+        btn.addEventListener('click', () => handleFeatureClick(feature));
+        featureButtons.appendChild(btn);
+      });
+
+      moreBtn.textContent = extraFeaturesVisible ? '收起' : '更多';
+      moreBtn.style.display = extraIds.length ? 'inline-flex' : 'none';
+    }
+
+    function handleFeatureClick(feature) {
+      if (!feature) return;
+      if (feature.needsUserInstruction) {
+        activeFeatureId = feature.id;
+        modalTitle.textContent = feature.inputTitle || `请输入 ${feature.label} 的要求`;
+        customInput.placeholder = feature.inputHint || '请输入要求';
+        showCustomModal(inputMemory[feature.id] || '');
+        customModal.dataset.featureId = feature.id;
+        return;
+      }
+      sendTextToAI(feature.id);
+    }
+
+    async function sendTextToAI(actionId, extraInstruction = '') {
+      const baseText = getSourceText();
+      if (!baseText) {
+        output.value = '没有可处理的文本，请先复制文字或在窗口里输入。';
+        lastResult = '';
+        return;
+      }
+
+      output.value = '正在请求 AI，请稍等...';
+      lastResult = '';
+
+      try {
+        const result = await ipcRenderer.invoke('send-to-ai', {
+          action: actionId,
+          text: baseText,
+          originalText: baseText,
+          userInstruction: extraInstruction
+        });
+
+        lastResult = result || '';
+        aiResultText = lastResult;
+        currentText = lastResult || currentText;
+        showingOriginal = false;
+        restoreBtn.textContent = '恢复原文';
+        output.value = lastResult || 'AI 没有返回内容。';
+      } catch (error) {
+        output.value = '请求失败：' + error.message;
+      }
+    }
+
+    function showCustomModal(defaultText = '') {
+      customInput.value = defaultText;
+      customModal.classList.add('show');
+      customInput.focus();
+    }
+
+    function hideCustomModal() {
+      customModal.classList.remove('show');
+      delete customModal.dataset.featureId;
+    }
+
+    function showConfirmMask() {
+      confirmMask.classList.add('show');
+    }
+
+    function hideConfirmMask() {
+      confirmMask.classList.remove('show');
+    }
+
+    replaceBtn.addEventListener('click', async () => {
+      const text = output.value.trim();
+      if (!text) {
+        output.value = '没有可替换的内容，请先生成或编辑文本。';
+        return;
+      }
+
+      clipboard.writeText(text);
+      currentText = text;
+      originalText = text;
+      output.value = '正在切回原软件并粘贴，请稍等...';
+      lastResult = text;
+      aiResultText = text;
+      showingOriginal = false;
+      restoreBtn.textContent = '恢复原文';
+
+      try {
+        const result = await ipcRenderer.invoke('replace-and-paste', { text });
+        if (!result?.success) {
+          output.value = '自动替换失败：' + (result?.message || result?.error || '未知错误') + '。请将光标保持在目标输入框内再试一次。';
+        }
+      } catch (error) {
+        output.value = '自动粘贴失败：' + error.message;
+      }
+    });
+
+    restoreBtn.addEventListener('click', () => {
+      if (!originalText && !aiResultText) {
+        output.value = '当前没有可恢复的内容。';
+        return;
+      }
+
+      if (!showingOriginal) {
+        output.value = originalText || '当前没有可恢复的原文。';
+        showingOriginal = true;
+        restoreBtn.textContent = '恢复结果';
+        currentText = originalText || currentText;
+        return;
+      }
+
+      if (!aiResultText) {
+        output.value = '当前没有可恢复的 AI 结果。';
+        return;
+      }
+
+      output.value = aiResultText;
+      showingOriginal = false;
+      restoreBtn.textContent = '恢复原文';
+      currentText = aiResultText;
+    });
+
+    moreBtn.addEventListener('click', () => {
+      extraFeaturesVisible = !extraFeaturesVisible;
+      renderFeatureButtons();
+    });
+
+    customBtn.addEventListener('click', () => {
+      modalTitle.textContent = '请输入这次想让 AI 执行的指令';
+      showCustomModal('');
+      customModal.dataset.featureId = 'custom';
+    });
+
+    settingsBtn.addEventListener('click', () => {
+      ipcRenderer.invoke('open-settings');
+    });
+
+    submitCustomBtn.addEventListener('click', () => {
+      const instruction = customInput.value.trim();
+      const featureId = customModal.dataset.featureId || 'custom';
+      if (featureId !== 'custom' && !instruction) {
+        output.value = '请输入该功能需要的指令后再确认。';
+        return;
+      }
+      inputMemory[featureId] = instruction;
+      hideCustomModal();
+      sendTextToAI(featureId, instruction);
+    });
+
+    cancelCustomBtn.addEventListener('click', hideCustomModal);
+    customInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') submitCustomBtn.click();
+      if (event.key === 'Escape') hideCustomModal();
+    });
+    customInput.addEventListener('input', () => {
+      if (activeFeatureId) {
+        inputMemory[activeFeatureId] = customInput.value;
+      }
+    });
+    customModal.addEventListener('click', (event) => {
+      if (event.target === customModal) hideCustomModal();
+    });
+
+    ipcRenderer.on('window-close-request', () => {
+      showConfirmMask();
+    });
+
+    ipcRenderer.on('show-tutorial', (_, payload) => {
+      if (payload?.show) showTutorial();
+      else hideTutorialModal();
+    });
+
+    confirmQuitBtn.addEventListener('click', () => {
+      ipcRenderer.invoke('quit-app');
+    });
+    cancelQuitBtn.addEventListener('click', hideConfirmMask);
+    confirmMask.addEventListener('click', (event) => {
+      if (event.target === confirmMask) hideConfirmMask();
+    });
+
+    closeTutorialBtn.addEventListener('click', () => {
+      hideTutorialModal();
+    });
+    tutorialModal.addEventListener('click', (event) => {
+      if (event.target === tutorialModal) {
+        closeTutorialBtn.click();
+      }
+    });
+
+    ipcRenderer.on('clipboard-text', (_, text) => {
+      currentText = (text || '').trim();
+      originalText = currentText;
+      if (currentText) {
+        output.value = currentText;
+      }
+    });
+
+    ipcRenderer.on('reset-ui', () => {
+      resetUI();
+    });
+
+    (async function init() {
+      try {
+        const settings = await ipcRenderer.invoke('get-settings');
+        setStatus(settings.apiKey || '');
+        hideTutorial = !!settings.hideTutorial;
+        enabledFeatureIds = Array.isArray(settings.enabledFeatures) ? settings.enabledFeatures : [];
+        allFeatures = await ipcRenderer.invoke('get-features');
+        if (!enabledFeatureIds.length) {
+          enabledFeatureIds = allFeatures.filter((f) => f.defaultEnabled).map((f) => f.id).slice(0, 4);
+        }
+        renderFeatureButtons();
+        showTutorial();
+      } catch (error) {
+        setStatus('');
+        status.textContent = '设置状态读取失败，请点击设置检查 API Key。';
+      }
+    })();
+
+    ipcRenderer.on('settings-updated', (_, updated) => {
+      enabledFeatureIds = Array.isArray(updated?.enabledFeatures) ? updated.enabledFeatures : enabledFeatureIds;
+      renderFeatureButtons();
+    });
+  </script>
+</body>
+</html>

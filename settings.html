@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>设置</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(110, 231, 183, 0.22), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(52, 211, 153, 0.14), transparent 28%),
+        linear-gradient(135deg, #ecfdf5, #f8fafc 56%, #d1fae5);
+      margin: 0;
+      padding: 18px;
+      box-sizing: border-box;
+    }
+
+    .box {
+      background: rgba(255, 255, 255, 0.86);
+      border-radius: 12px;
+      padding: 0;
+      box-shadow: 0 18px 40px rgba(15,23,42,0.10);
+      overflow: hidden;
+      display: flex;
+      min-height: 320px;
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(209,250,229,0.75);
+    }
+
+    .tabs {
+      width: 120px;
+      background: rgba(248, 255, 251, 0.78);
+      border-right: 1px solid rgba(209,250,229,0.75);
+      padding: 12px 8px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      background: transparent;
+      color: #374151;
+      text-align: left;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: #ecfdf5;
+      color: #065f46;
+    }
+
+    .tab-btn.active {
+      background: #10b981;
+      color: white;
+    }
+
+    .content {
+      flex: 1;
+      padding: 18px;
+      box-sizing: border-box;
+      min-width: 0;
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0 0 12px 0;
+    }
+
+    .field { margin-bottom: 12px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #333;
+    }
+
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .feature-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .feature-item {
+      border: 1px solid #ececec;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fcfcfc;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .feature-item:hover {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      transform: translateY(-1px);
+    }
+
+    .feature-item.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .feature-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #10b981;
+      flex: 0 0 auto;
+    }
+
+    .feature-item span { flex: 1; }
+
+    .counter {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .history-item {
+      border: 1px solid #ececec;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fcfcfc;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .history-item.active {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+    }
+
+    .history-tag {
+      position: sticky;
+      top: 0;
+      float: right;
+      z-index: 2;
+      border: none;
+      border-radius: 999px;
+      padding: 3px 8px;
+      margin-left: 8px;
+      font-size: 11px;
+      background: #dcfce7;
+      color: #047857;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .history-meta {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    .history-title {
+      font-size: 13px;
+      color: #111827;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .history-preview {
+      font-size: 12px;
+      color: #4b5563;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .history-detail {
+      margin-top: 12px;
+      border: 1px solid #ececec;
+      border-radius: 10px;
+      padding: 12px;
+      background: #fcfcfc;
+      display: none;
+    }
+
+    .history-detail.show {
+      display: block;
+      background: #fefce8;
+      border-color: #facc15;
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.25);
+    }
+
+    .history-detail-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 8px;
+    }
+
+    .history-detail-block { margin-top: 10px; }
+
+    .history-detail-label {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    .history-detail-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #111827;
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-height: 48px;
+      max-height: 180px;
+      overflow: auto;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      background: #10b981;
+      color: white;
+    }
+
+    button:hover { background: #059669; }
+    .cancel-btn { background: #d1fae5; color: #065f46; }
+    .cancel-btn:hover { background: #a7f3d0; }
+
+    .tip {
+      font-size: 12px;
+      color: #666;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    .small-note {
+      font-size: 11px;
+      color: #9ca3af;
+      line-height: 1.4;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #0f766e;
+      min-height: 18px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="tabs">
+      <button id="tabApi" class="tab-btn active">API 设置</button>
+      <button id="tabStart" class="tab-btn">开机启动</button>
+      <button id="tabFeatures" class="tab-btn">功能管理</button>
+      <button id="tabHistory" class="tab-btn">历史记录</button>
+      <button id="tabGuide" class="tab-btn">教程</button>
+    </div>
+
+    <div class="content">
+      <div id="apiPanel" class="panel active">
+        <h1>API 设置</h1>
+        <div class="field">
+          <label for="apiKey">API Key</label>
+          <input id="apiKey" type="password" placeholder="请输入你的 API Key" />
+        </div>
+        <div class="field">
+          <label for="baseURL">Base URL</label>
+          <input id="baseURL" type="text" placeholder="例如：https://api.deepseek.com/v1" />
+        </div>
+      </div>
+
+      <div id="startPanel" class="panel">
+        <h1>开机启动</h1>
+        <div class="field">
+          <label>开机自启动</label>
+          <div class="switch-row">
+            <input id="autoStart" type="checkbox" />
+            <span class="small-note">让程序在 Windows 开机时自动运行</span>
+          </div>
+        </div>
+        <div class="tip">
+          开启后，Windows 登录时会自动启动此程序。<br />
+          如果关闭，则需要你手动打开。
+        </div>
+      </div>
+
+      <div id="featuresPanel" class="panel">
+        <h1>功能管理</h1>
+        <div class="tip">最多选择 4 个常用功能显示在主界面。</div>
+        <div id="featureList" class="feature-list"></div>
+        <div id="featureCounter" class="counter">已选择 0 / 4</div>
+      </div>
+
+      <div id="historyPanel" class="panel">
+        <h1>历史记录</h1>
+        <div class="tip">最近 10 条记录，点击右上角小标切换输入 / 输出。</div>
+        <div id="historyList" class="history-list"></div>
+        <div id="historyDetail" class="history-detail">
+          <div class="history-detail-title" id="historyDetailTitle">请选择一条记录查看详情</div>
+          <div class="history-detail-block">
+            <div class="history-detail-label">输入文本</div>
+            <div id="historyInputText" class="history-detail-text"></div>
+          </div>
+          <div class="history-detail-block">
+            <div class="history-detail-label">输出文本</div>
+            <div id="historyOutputText" class="history-detail-text"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="guidePanel" class="panel">
+        <h1>教程</h1>
+        <div class="tip">这个软件可以通过快捷键快速唤起，也可以在这里查看使用说明。</div>
+        <ol class="tutorial-list" style="margin-top:10px;">
+          <li>先复制一段文字，或者直接在软件里输入文本。</li>
+          <li>按 <strong>Ctrl + Space</strong> 可以随时唤起或隐藏这个软件。</li>
+          <li>点击上方功能按钮，选择你要的处理方式。</li>
+          <li>如果功能需要输入要求，就填写后确认。</li>
+          <li>处理完成后，点击“一键粘贴”把结果送回原软件。</li>
+        </ol>
+
+      </div>
+
+      <div class="btn-row">
+        <button id="cancelBtn" class="cancel-btn">取消</button>
+        <button id="saveBtn">保存</button>
+      </div>
+
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    const tabApi = document.getElementById('tabApi');
+    const tabStart = document.getElementById('tabStart');
+    const tabFeatures = document.getElementById('tabFeatures');
+    const tabHistory = document.getElementById('tabHistory');
+    const tabGuide = document.getElementById('tabGuide');
+    const apiPanel = document.getElementById('apiPanel');
+    const startPanel = document.getElementById('startPanel');
+    const featuresPanel = document.getElementById('featuresPanel');
+    const historyPanel = document.getElementById('historyPanel');
+    const guidePanel = document.getElementById('guidePanel');
+    const apiKeyInput = document.getElementById('apiKey');
+    const baseURLInput = document.getElementById('baseURL');
+    const autoStartInput = document.getElementById('autoStart');
+    const featureList = document.getElementById('featureList');
+    const featureCounter = document.getElementById('featureCounter');
+    const historyList = document.getElementById('historyList');
+    const historyDetailTitle = document.getElementById('historyDetailTitle');
+    const historyInputText = document.getElementById('historyInputText');
+    const historyOutputText = document.getElementById('historyOutputText');
+
+    const saveBtn = document.getElementById('saveBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const status = document.getElementById('status');
+
+    let allFeatures = [];
+    let selectedFeatures = [];
+    let historyRecords = [];
+    let selectedHistoryId = '';
+    const historyViewMap = {};
+    const MAX_FEATURES = 4;
+
+    function showTab(tab) {
+      const apiActive = tab === 'api';
+      const startActive = tab === 'start';
+      const featuresActive = tab === 'features';
+      const historyActive = tab === 'history';
+      const guideActive = tab === 'guide';
+      tabApi.classList.toggle('active', apiActive);
+      tabStart.classList.toggle('active', startActive);
+      tabFeatures.classList.toggle('active', featuresActive);
+      tabHistory.classList.toggle('active', historyActive);
+      tabGuide.classList.toggle('active', guideActive);
+      apiPanel.classList.toggle('active', apiActive);
+      startPanel.classList.toggle('active', startActive);
+      featuresPanel.classList.toggle('active', featuresActive);
+      historyPanel.classList.toggle('active', historyActive);
+      guidePanel.classList.toggle('active', guideActive);
+    }
+
+    function renderFeatures() {
+      featureList.innerHTML = '';
+      allFeatures.forEach((feature) => {
+        const item = document.createElement('label');
+        item.className = 'feature-item';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = selectedFeatures.includes(feature.id);
+        checkbox.disabled = !checkbox.checked && selectedFeatures.length >= MAX_FEATURES;
+
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) {
+            if (selectedFeatures.length >= MAX_FEATURES) {
+              checkbox.checked = false;
+              status.textContent = `最多只能选择 ${MAX_FEATURES} 个功能。`;
+              return;
+            }
+            selectedFeatures.push(feature.id);
+          } else {
+            selectedFeatures = selectedFeatures.filter((id) => id !== feature.id);
+          }
+          updateFeatureState();
+        });
+
+        const text = document.createElement('span');
+        text.textContent = feature.label;
+
+        item.appendChild(checkbox);
+        item.appendChild(text);
+        item.classList.toggle('disabled', checkbox.disabled);
+        featureList.appendChild(item);
+      });
+      updateFeatureState();
+    }
+
+    function updateFeatureState() {
+      featureCounter.textContent = `已选择 ${selectedFeatures.length} / ${MAX_FEATURES}`;
+      Array.from(featureList.children).forEach((node) => {
+        const checkbox = node.querySelector('input');
+        if (!checkbox.checked && selectedFeatures.length >= MAX_FEATURES) {
+          checkbox.disabled = true;
+          node.classList.add('disabled');
+        } else {
+          checkbox.disabled = false;
+          node.classList.remove('disabled');
+        }
+      });
+    }
+
+    function formatTime(iso) {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return '';
+      return date.toLocaleString('zh-CN', { hour12: false });
+    }
+
+    function previewText(text) {
+      const value = String(text || '').trim();
+      return value.length > 80 ? `${value.slice(0, 80)}…` : value;
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      const records = historyRecords.slice(0, 10);
+      if (!records.length) {
+        historyList.innerHTML = '<div class="tip">暂无历史记录。</div>';
+        selectedHistoryId = '';
+        historyDetailTitle.textContent = '请选择一条记录查看详情';
+        historyInputText.textContent = '';
+        historyOutputText.textContent = '';
+        return;
+      }
+
+      records.forEach((record) => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        if (record.id === selectedHistoryId) item.classList.add('active');
+
+        const tag = document.createElement('button');
+        tag.className = 'history-tag';
+        tag.textContent = historyViewMap[record.id] || '输入';
+        tag.addEventListener('click', (event) => {
+          event.stopPropagation();
+          historyViewMap[record.id] = historyViewMap[record.id] === '输入' ? '输出' : '输入';
+          renderHistory();
+        });
+
+        const meta = document.createElement('div');
+        meta.className = 'history-meta';
+        meta.textContent = `${formatTime(record.createdAt)} · ${record.featureLabel || record.featureId || '未知功能'}`;
+
+        const title = document.createElement('div');
+        title.className = 'history-title';
+        title.textContent = historyViewMap[record.id] === '输出' ? '输出文本' : '输入文本';
+
+        const preview = document.createElement('div');
+        preview.className = 'history-preview';
+        preview.textContent = historyViewMap[record.id] === '输出' ? previewText(record.outputText) : previewText(record.inputText);
+
+        item.appendChild(tag);
+        item.appendChild(meta);
+        item.appendChild(title);
+        item.appendChild(preview);
+        item.addEventListener('click', () => {
+          selectedHistoryId = record.id;
+          showHistoryDetail(record);
+          renderHistory();
+        });
+
+        historyList.appendChild(item);
+      });
+
+      const selected = records.find((item) => item.id === selectedHistoryId) || records[0];
+      if (selected && !selectedHistoryId) selectedHistoryId = selected.id;
+      if (selected) showHistoryDetail(selected);
+    }
+
+    function showHistoryDetail(record) {
+      historyDetail.classList.add('show');
+      historyDetail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      historyDetailTitle.textContent = `${record.featureLabel || record.featureId || '未知功能'} · ${formatTime(record.createdAt)}`;
+      historyInputText.textContent = record.inputText || '';
+      historyOutputText.textContent = record.outputText || '';
+    }
+
+    tabApi.addEventListener('click', () => showTab('api'));
+    tabStart.addEventListener('click', () => showTab('start'));
+    tabFeatures.addEventListener('click', () => showTab('features'));
+    tabHistory.addEventListener('click', () => showTab('history'));
+    tabGuide.addEventListener('click', () => showTab('guide'));
+
+    ipcRenderer.on('load-settings', async (_, settings) => {
+      apiKeyInput.value = settings.apiKey || '';
+      baseURLInput.value = settings.baseURL || 'https://api.deepseek.com/v1';
+      autoStartInput.checked = !!settings.autoStart;
+
+
+      const features = await ipcRenderer.invoke('get-features');
+      allFeatures = (features || []).filter((item) => item.id !== 'custom');
+
+      if (Array.isArray(settings.enabledFeatures)) {
+        selectedFeatures = settings.enabledFeatures.filter((id) => id !== 'custom').slice(0, MAX_FEATURES);
+      } else {
+        selectedFeatures = allFeatures.filter((item) => item.defaultEnabled).slice(0, MAX_FEATURES).map((item) => item.id);
+      }
+      renderFeatures();
+    });
+
+    async function loadHistory() {
+      try {
+        const result = await ipcRenderer.invoke('get-history');
+        historyRecords = Array.isArray(result?.history) ? result.history.filter((item) => item.inputText && item.outputText) : [];
+        renderHistory();
+      } catch (error) {
+        historyList.innerHTML = '<div class="tip">历史记录加载失败。</div>';
+      }
+    }
+
+    saveBtn.addEventListener('click', async () => {
+      const apiKey = apiKeyInput.value.trim();
+      const baseURL = baseURLInput.value.trim();
+      const autoStart = autoStartInput.checked;
+
+      if (!apiKey) {
+        status.textContent = '请先输入 API Key。';
+        return;
+      }
+
+      if (selectedFeatures.length > MAX_FEATURES) {
+        status.textContent = `最多只能选择 ${MAX_FEATURES} 个功能。`;
+        return;
+      }
+
+      await ipcRenderer.invoke('save-settings', {
+        apiKey,
+        baseURL,
+        autoStart,
+        enabledFeatures: selectedFeatures,
+
+      });
+
+      status.textContent = '保存成功。';
+      setTimeout(() => {
+        window.close();
+      }, 700);
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      window.close();
+    });
+
+    loadHistory();
+  </script>
+</body>
+</html>
